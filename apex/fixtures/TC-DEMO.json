@@ -1,0 +1,33 @@
+{
+  "id": "TC-DEMO",
+  "title": "Smoke test: Wikipedia search returns expected article",
+  "priority": 2,
+  "module": "Demo",
+  "suite_name": "APEX Smoke",
+  "description": "A self-contained demo test case that does not require your product. It verifies APEX's full execute -> analyse -> report pipeline against a public site.",
+  "test_data": {
+    "search_term": "Selenium (software)"
+  },
+  "steps": [
+    {
+      "step_number": 1,
+      "action": "Open https://www.wikipedia.org",
+      "expected_result": "Wikipedia home page loads with the search input visible."
+    },
+    {
+      "step_number": 2,
+      "action": "Type 'Selenium (software)' into the search input.",
+      "expected_result": "The search input contains the typed query."
+    },
+    {
+      "step_number": 3,
+      "action": "Submit the search.",
+      "expected_result": "The article titled 'Selenium (software)' loads."
+    },
+    {
+      "step_number": 4,
+      "action": "Verify that the article header reads 'Selenium (software)'.",
+      "expected_result": "Page heading matches 'Selenium (software)'."
+    }
+  ]
+}

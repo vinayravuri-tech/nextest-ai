@@ -1,0 +1,23 @@
+{
+  "id": "1001",
+  "title": "Verify the dashboard loads after login",
+  "module": "Dashboard",
+  "description": "Generic sample test case. APEX logs into the product, opens the dashboard and verifies the main widgets render.",
+  "steps": [
+    {
+      "step": 1,
+      "action": "Open the login page and sign in with valid credentials.",
+      "expected_result": "The user is authenticated and the landing page is displayed."
+    },
+    {
+      "step": 2,
+      "action": "Click the Dashboard tile on the landing page.",
+      "expected_result": "The dashboard loads and the left navigation is visible."
+    },
+    {
+      "step": 3,
+      "action": "Pick a valid item from the selector.",
+      "expected_result": "The dashboard is scoped to the selected item."
+    }
+  ]
+}

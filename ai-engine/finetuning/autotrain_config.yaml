@@ -1,0 +1,62 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  NEXTEST AI — AutoTrain Fine-Tuning Config
+#
+#  Alternative to finetune.py — uses HuggingFace AutoTrain (no-code)
+#
+#  Usage:
+#    pip install autotrain-advanced
+#    export HF_USERNAME=your_hf_username
+#    export HF_TOKEN=your_hf_token
+#    autotrain --config finetuning/autotrain_config.yaml
+#
+#  This is 100% free when run locally.
+#  Only costs money if you run on HF Spaces (paid GPU).
+# ─────────────────────────────────────────────────────────────────────────────
+
+task: llm-sft
+
+# ── Base Model ────────────────────────────────────────────────────────────────
+# 7B = fits single consumer GPU (8-16GB VRAM)
+# For CPU-only: use microsoft/Phi-4-mini-instruct (3.8B, much smaller)
+base_model: Qwen/Qwen2.5-Coder-7B-Instruct
+
+project_name: nextest-ai-coder
+log: tensorboard
+backend: local          # "local" = free. "spaces-t4-medium" = paid HF GPU
+
+# ── Data ──────────────────────────────────────────────────────────────────────
+data:
+  path: ./finetuning/data
+  train_split: train
+  valid_split: eval
+  chat_template: tokenizer    # Use model's built-in chat template
+  column_mapping:
+    text_column: messages     # Our JSONL field name
+
+# ── Training Parameters ───────────────────────────────────────────────────────
+params:
+  block_size: 2048
+  model_max_length: 4096
+  epochs: 3
+  batch_size: 1
+  lr: 0.0002                  # 2e-4
+
+  # QLoRA — 4-bit quantization (runs on single GPU)
+  peft: true
+  quantization: int4
+  target_modules: all-linear
+  lora_r: 16
+  lora_alpha: 32
+
+  padding: right
+  optimizer: paged_adamw_8bit
+  scheduler: cosine
+  gradient_accumulation: 8
+  mixed_precision: bf16
+  merge_adapter: true         # Merge LoRA back into model after training
+
+# ── Output ────────────────────────────────────────────────────────────────────
+hub:
+  username: ${HF_USERNAME}
+  token: ${HF_TOKEN}
+  push_to_hub: true           # Set false to keep model local only

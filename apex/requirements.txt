@@ -1,0 +1,64 @@
+# APEX — Autonomous Product Experience Agent
+# Phase 1 + minimal Phase 2 dependencies.
+# Phase 4+ deps (chromadb, xgboost, gemini, voice) listed but optional at install time.
+
+# AI Models
+anthropic>=0.39.0
+openai>=1.30.0
+google-generativeai>=0.7.0
+elevenlabs>=1.0.0
+sentence-transformers>=2.7.0
+
+# Browser automation
+selenium>=4.18.0
+webdriver-manager>=4.0.0
+opencv-python>=4.9.0
+pillow>=10.3.0
+
+# Vector memory
+chromadb>=0.5.0
+
+# ML / prediction
+scikit-learn>=1.4.0
+xgboost>=2.0.0
+numpy>=1.26.0
+pandas>=2.2.0
+joblib>=1.4.0
+
+# Azure DevOps
+azure-devops>=7.1.0
+msrest>=0.7.1
+
+# HTTP / API
+requests>=2.31.0
+httpx>=0.27.0
+
+# Video processing
+moviepy>=1.0.3
+
+# Scheduling
+apscheduler>=3.10.0
+
+# Voice
+SpeechRecognition>=3.10.0
+gTTS>=2.5.0
+pyttsx3>=2.90        # offline TTS for interactive voice acknowledgements (Windows SAPI)
+# pyaudio is platform-specific; install separately if voice input is needed.
+
+# Utilities
+python-dotenv>=1.0.0
+rich>=13.7.0
+click>=8.1.0
+pydantic>=2.7.0
+jinja2>=3.1.0
+tenacity>=8.2.0
+
+# Shell (tray + local web UI). Optional — only needed for `apex shell`.
+pystray>=0.19.5
+fastapi>=0.110.0
+uvicorn>=0.27.0
+keyboard>=0.13.5  # global hotkey listener (Windows; needs admin to capture media keys)
+
+# DB connectors (optional — required only for `apex db-test` and db_query steps)
+psycopg2-binary>=2.9.9
+pymssql>=2.2.11

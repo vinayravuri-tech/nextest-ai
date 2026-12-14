@@ -1,0 +1,1930 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>APEX // Agentic OS</title>
+<style>
+:root {
+  --bg-0: #06090f;
+  --bg-1: #0b0f17;
+  --bg-2: #11161f;
+  --bg-3: #161c28;
+  --border: #1d2535;
+  --border-bright: #2a3651;
+  --text: #dfe6f1;
+  --muted: #6a7691;
+  --dim: #4a5468;
+  --accent: #5ce3ff;
+  --accent-dim: rgba(92,227,255,0.18);
+  --accent-glow: rgba(92,227,255,0.55);
+  --good: #6cffb2;
+  --warn: #ffd34a;
+  --bad: #ff5b6a;
+  --mono: "JetBrains Mono", "Cascadia Code", "Consolas", ui-monospace, monospace;
+  --sans: -apple-system, "Segoe UI", "Inter", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+  background: var(--bg-0);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Subtle scanline overlay — gives it the CRT/agentic feel without being garish */
+body::before {
+  content: "";
+  position: fixed; inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255,255,255,0.012) 0px,
+    rgba(255,255,255,0.012) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  pointer-events: none;
+  z-index: 9000;
+}
+
+/* Background grid + radial vignette */
+body::after {
+  content: "";
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse at top, rgba(92,227,255,0.04), transparent 60%),
+    repeating-linear-gradient(
+      to right, rgba(255,255,255,0.015) 0 1px, transparent 1px 80px
+    ),
+    repeating-linear-gradient(
+      to bottom, rgba(255,255,255,0.015) 0 1px, transparent 1px 80px
+    );
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* ─── Header ─────────────────────────────────────────────────────────── */
+header {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 22px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--bg-1), var(--bg-0));
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--mono);
+  letter-spacing: 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.brand .mark {
+  font-family: var(--mono);
+  color: var(--accent);
+  font-weight: 700;
+  text-shadow: 0 0 12px var(--accent-glow);
+}
+.brand .sep { color: var(--dim); font-weight: 400; }
+.brand .sub { color: var(--muted); font-weight: 400; letter-spacing: 4px; font-size: 11px; }
+
+.hud {
+  display: flex; align-items: center; gap: 14px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+.hud .chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--border-bright);
+  background: var(--bg-2);
+  border-radius: 3px;
+  color: var(--muted);
+}
+.hud .chip.live { color: var(--accent); border-color: rgba(92,227,255,0.45); box-shadow: 0 0 14px rgba(92,227,255,0.18); }
+.hud .chip.warn { color: var(--warn); border-color: rgba(255,211,74,0.45); }
+.hud .chip.bad  { color: var(--bad);  border-color: rgba(255,91,106,0.55); box-shadow: 0 0 14px rgba(255,91,106,0.18); }
+
+.dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--muted);
+  display: inline-block;
+  flex-shrink: 0;
+}
+.dot.live  { background: var(--accent); box-shadow: 0 0 12px var(--accent-glow); animation: pulse 1.4s ease-in-out infinite; }
+.dot.good  { background: var(--good); }
+.dot.warn  { background: var(--warn); }
+.dot.bad   { background: var(--bad); }
+@keyframes pulse {
+  0%, 100% { opacity: 1.0; transform: scale(1.0); }
+  50%      { opacity: 0.55; transform: scale(1.45); }
+}
+
+/* ─── Layout ─────────────────────────────────────────────────────────── */
+main {
+  display: grid;
+  grid-template-columns: 280px 1fr 460px;
+  height: calc(100vh - 52px);
+}
+.col {
+  border-right: 1px solid var(--border);
+  padding: 18px 20px;
+  overflow-y: auto;
+  background: var(--bg-0);
+}
+.col:last-child { border-right: 0; }
+.col::-webkit-scrollbar { width: 8px; }
+.col::-webkit-scrollbar-track { background: var(--bg-0); }
+.col::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 4px; }
+
+h2 {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 14px 0;
+  display: flex; align-items: center; gap: 8px;
+}
+h2::before {
+  content: "▌";
+  color: var(--accent);
+  font-size: 14px;
+  line-height: 1;
+}
+h2 + h2 { margin-top: 28px; }
+
+.panel {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--bg-1), var(--bg-2));
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  position: relative;
+}
+.panel.accent {
+  border-color: rgba(92,227,255,0.30);
+  box-shadow:
+    inset 0 0 22px rgba(92,227,255,0.04),
+    0 0 24px rgba(92,227,255,0.05);
+}
+
+/* ─── Agents column ──────────────────────────────────────────────────── */
+.agent-row {
+  display: grid;
+  grid-template-columns: 12px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 10px;
+  margin: 2px 0;
+  border-left: 2px solid transparent;
+  font-family: var(--mono);
+  font-size: 12px;
+  transition: background 0.2s, border-color 0.2s;
+}
+.agent-row.live {
+  background: var(--accent-dim);
+  border-left-color: var(--accent);
+  color: var(--text);
+}
+.agent-row .name { color: var(--text); }
+.agent-row.idle .name { color: var(--muted); }
+.agent-row .state {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: var(--dim);
+}
+.agent-row.live .state { color: var(--accent); }
+
+/* Telemetry */
+.telemetry .row {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  padding: 4px 0;
+  border-bottom: 1px dashed var(--border);
+}
+.telemetry .row:last-child { border-bottom: 0; }
+.telemetry .key { color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; font-size: 10px; }
+.telemetry .val { color: var(--text); font-weight: 600; }
+.telemetry .val.muted { color: var(--muted); font-weight: 400; }
+
+/* ─── Command column ─────────────────────────────────────────────────── */
+.cmd-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.cmd-tabs button {
+  flex: 1;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.cmd-tabs button:hover { color: var(--text); border-color: var(--border-bright); }
+.cmd-tabs button.active {
+  color: var(--accent);
+  border-color: rgba(92,227,255,0.45);
+  background: var(--accent-dim);
+  box-shadow: inset 0 0 12px rgba(92,227,255,0.10);
+}
+
+.prompt-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.prompt-row input {
+  background: var(--bg-0);
+  border: 1px solid var(--border-bright);
+  color: var(--text);
+  padding: 12px 14px;
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 13px;
+  outline: none;
+  transition: border 0.15s, box-shadow 0.15s;
+}
+.prompt-row input::placeholder { color: var(--dim); }
+.prompt-row input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 18px rgba(92,227,255,0.15);
+}
+.prompt-row button {
+  background: var(--accent);
+  color: var(--bg-0);
+  border: 0;
+  padding: 0 18px;
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 2px;
+  cursor: pointer;
+  text-transform: uppercase;
+  transition: all 0.15s;
+}
+.prompt-row button:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 0 18px var(--accent-glow);
+}
+.prompt-row button:disabled { opacity: 0.4; cursor: not-allowed; }
+.prompt-row .btn-mic {
+  background: transparent;
+  border: 1px solid var(--border-bright);
+  color: var(--muted);
+  padding: 0 14px;
+  font-size: 14px;
+}
+.prompt-row .btn-mic:hover { color: var(--accent); border-color: var(--accent); }
+.prompt-row .btn-mic.live { color: var(--bad); border-color: rgba(255,91,106,0.5); animation: pulse-ring 1.4s ease-in-out infinite; }
+@keyframes pulse-ring {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255,91,106,0.4); }
+  50%      { box-shadow: 0 0 0 8px rgba(255,91,106,0); }
+}
+.hint { color: var(--dim); font-size: 11px; font-family: var(--mono); margin-top: 6px; }
+.banner { margin-top: 10px; padding: 8px 12px; border-radius: 3px; font-family: var(--mono); font-size: 11.5px; display: none; }
+.banner.ok  { display: block; background: rgba(108,255,178,0.10); color: var(--good); border: 1px solid rgba(108,255,178,0.30); }
+.banner.bad { display: block; background: rgba(255,91,106,0.10); color: var(--bad); border: 1px solid rgba(255,91,106,0.30); }
+
+/* Recent runs */
+.run-item {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  margin-bottom: 6px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  transition: border-color 0.15s, background 0.15s;
+}
+.run-item:hover { border-color: var(--border-bright); background: var(--bg-2); }
+.run-item .marker {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.run-item.done    .marker { background: var(--good); box-shadow: 0 0 8px rgba(108,255,178,0.5); }
+.run-item.failed  .marker { background: var(--bad); box-shadow: 0 0 8px rgba(255,91,106,0.5); }
+.run-item.running .marker { background: var(--accent); animation: pulse 1.4s ease-in-out infinite; }
+.run-item .label { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.run-item .kind  { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; }
+.run-item .meta  { color: var(--dim); font-size: 10px; }
+
+.deliver-card {
+  display: flex; gap: 10px; align-items: center;
+}
+.deliver-card button {
+  flex: 1;
+  background: var(--bg-2);
+  color: var(--accent);
+  border: 1px solid rgba(92,227,255,0.30);
+  padding: 11px 14px;
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.deliver-card button:hover {
+  background: var(--accent-dim);
+  box-shadow: 0 0 18px rgba(92,227,255,0.12);
+}
+
+/* ─── Activity column ────────────────────────────────────────────────── */
+.activity-pane {
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.55;
+  height: calc(100vh - 110px);
+  overflow-y: auto;
+  padding: 10px 14px;
+  position: relative;
+}
+.activity-pane::-webkit-scrollbar { width: 6px; }
+.activity-pane::-webkit-scrollbar-thumb { background: var(--border-bright); }
+.log-line { color: var(--text); white-space: pre-wrap; display: flex; gap: 8px; align-items: baseline; padding: 2px 0; }
+.log-line .ts { color: var(--dim); flex-shrink: 0; }
+.log-line .lvl { color: var(--muted); flex-shrink: 0; min-width: 4ch; }
+.log-line .name { color: var(--accent); flex-shrink: 0; min-width: 11ch; }
+.log-line .msg { color: var(--text); word-break: break-word; }
+.log-line.WARNING .lvl { color: var(--warn); }
+.log-line.ERROR .lvl, .log-line.CRITICAL .lvl { color: var(--bad); }
+.log-line.DEBUG .lvl, .log-line.DEBUG .msg, .log-line.DEBUG .name { color: var(--dim); }
+
+/* Voice flash overlay */
+.voice-flash {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-2);
+  border: 1px solid rgba(92,227,255,0.45);
+  border-radius: 4px;
+  box-shadow: 0 0 32px var(--accent-glow), inset 0 0 14px rgba(92,227,255,0.06);
+  padding: 14px 22px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--accent);
+  letter-spacing: 0.5px;
+  z-index: 8000;
+  display: none;
+  min-width: 320px;
+  text-align: center;
+}
+.voice-flash.show { display: block; animation: slide-up 0.25s ease-out; }
+@keyframes slide-up {
+  from { transform: translateX(-50%) translateY(20px); opacity: 0; }
+  to   { transform: translateX(-50%) translateY(0); opacity: 1; }
+}
+
+/* Boot Beacon overlay */
+.beacon {
+  position: fixed; inset: 0;
+  background: radial-gradient(ellipse at center, rgba(11,15,23,0.97), rgba(6,9,15,0.99));
+  z-index: 10000;
+  display: flex; align-items: center; justify-content: center;
+  animation: beacon-fade-in 0.6s ease-out;
+}
+.beacon::before {
+  content: "";
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(92,227,255,0.020) 0px,
+    rgba(92,227,255,0.020) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  pointer-events: none;
+}
+@keyframes beacon-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.beacon.dismissed { opacity: 0; pointer-events: none; transition: opacity 0.4s ease-in; }
+.beacon-frame {
+  position: relative;
+  max-width: 720px;
+  padding: 48px 64px;
+  border: 1px solid rgba(92,227,255,0.35);
+  background: linear-gradient(180deg, rgba(17,22,31,0.85), rgba(11,15,23,0.95));
+  box-shadow:
+    inset 0 0 60px rgba(92,227,255,0.04),
+    0 0 80px rgba(92,227,255,0.10);
+  border-radius: 3px;
+}
+.beacon-mark {
+  font-family: var(--mono);
+  font-size: 56px;
+  letter-spacing: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  text-shadow: 0 0 30px var(--accent-glow);
+  text-align: center;
+  margin: 0 0 6px 0;
+}
+.beacon-tagline {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+  margin: 0 0 32px 0;
+}
+.beacon-line {
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--text);
+  text-align: center;
+  min-height: 30px;
+  margin: 0 0 24px 0;
+  white-space: pre-wrap;
+}
+.beacon-line .caret {
+  display: inline-block;
+  width: 9px; height: 16px;
+  background: var(--accent);
+  margin-left: 3px;
+  vertical-align: text-bottom;
+  animation: blink 1s steps(2) infinite;
+}
+@keyframes blink { 0%,49% { opacity: 1; } 50%,100% { opacity: 0; } }
+.beacon-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px 24px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  margin: 0 0 30px 0;
+}
+.beacon-stats .row {
+  display: flex; justify-content: space-between;
+  padding: 4px 0;
+  border-bottom: 1px dashed var(--border);
+}
+.beacon-stats .row .k { color: var(--dim); letter-spacing: 1.5px; text-transform: uppercase; font-size: 10px; }
+.beacon-stats .row .v { color: var(--text); }
+.beacon-dismiss {
+  display: block;
+  margin: 0 auto;
+  background: transparent;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  padding: 10px 32px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.beacon-dismiss:hover {
+  background: var(--accent-dim);
+  box-shadow: 0 0 18px var(--accent-glow);
+}
+
+/* Live Browser panel */
+.live-frame {
+  position: relative;
+  background: #000;
+  border-radius: 3px;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 18px;
+}
+.live-frame img {
+  width: 100%; height: 100%; object-fit: contain;
+  background: var(--bg-0);
+  opacity: 0;
+  transition: opacity 0.25s ease-in-out;
+}
+.live-frame img.live { opacity: 1; }
+.live-frame img:not(.live) { display: none; }
+.live-frame:not(.live) img { display: none; }
+.live-frame:not(.live)::before {
+  content: "no live capture";
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  position: absolute;
+  inset: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.live-overlay {
+  position: absolute;
+  top: 10px; right: 12px;
+  background: rgba(6,9,15,0.78);
+  border: 1px solid var(--border-bright);
+  border-radius: 3px;
+  padding: 5px 12px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: flex; align-items: center; gap: 8px;
+}
+.live-frame.live .live-overlay {
+  color: var(--accent);
+  border-color: rgba(92,227,255,0.45);
+  box-shadow: 0 0 14px rgba(92,227,255,0.18);
+}
+.live-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--muted);
+  display: inline-block;
+}
+.live-frame.live .live-dot {
+  background: var(--bad);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+/* Decision Trace */
+.trace-pane {
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg-0);
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 6px 0;
+  margin-bottom: 18px;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.trace-pane::-webkit-scrollbar { width: 6px; }
+.trace-pane::-webkit-scrollbar-thumb { background: var(--border-bright); }
+.trace-row {
+  display: grid;
+  grid-template-columns: 14px 80px 1fr auto;
+  gap: 10px;
+  align-items: baseline;
+  padding: 5px 12px;
+  border-left: 2px solid transparent;
+}
+.trace-row.success { border-left-color: var(--good); }
+.trace-row.failure { border-left-color: var(--bad); }
+.trace-row.warn    { border-left-color: var(--warn); }
+.trace-row.info    { border-left-color: var(--accent); }
+.trace-row .glyph  { color: var(--muted); }
+.trace-row.success .glyph { color: var(--good); }
+.trace-row.failure .glyph { color: var(--bad); }
+.trace-row.warn    .glyph { color: var(--warn); }
+.trace-row.info    .glyph { color: var(--accent); }
+.trace-row .agent  { color: var(--accent); letter-spacing: 1px; text-transform: uppercase; font-size: 9.5px; }
+.trace-row .body   { color: var(--text); word-break: break-word; }
+.trace-row .body .action { color: var(--text); font-weight: 600; }
+.trace-row .body .why { color: var(--muted); display: block; margin-top: 2px; font-size: 10.5px; }
+.trace-row .conf {
+  color: var(--dim);
+  font-size: 9.5px;
+  letter-spacing: 1px;
+  min-width: 32px;
+  text-align: right;
+}
+
+/* Live Script panel */
+.script-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px dashed var(--border);
+}
+.script-class {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--accent);
+  flex: 1;
+  word-break: break-all;
+}
+.script-stage {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 2px;
+  border: 1px solid var(--border-bright);
+}
+.script-stage.draft       { color: var(--warn);   border-color: rgba(255,211,74,0.40);
+                            background: rgba(255,211,74,0.08); }
+.script-stage.refactored  { color: var(--accent); border-color: rgba(92,227,255,0.45);
+                            background: rgba(92,227,255,0.10);
+                            box-shadow: 0 0 10px rgba(92,227,255,0.10); }
+.script-stage.final       { color: var(--good);   border-color: rgba(108,255,178,0.40);
+                            background: rgba(108,255,178,0.08); }
+.script-conf {
+  font-family: var(--mono); font-size: 10px;
+  color: var(--muted); letter-spacing: 1px;
+}
+.script-code {
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 10px 12px;
+  max-height: 320px;
+  overflow: auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--text);
+  white-space: pre;
+  word-break: keep-all;
+  tab-size: 4;
+}
+.script-code::-webkit-scrollbar { width: 6px; height: 6px; }
+.script-code::-webkit-scrollbar-thumb { background: var(--border-bright); }
+.script-meta {
+  display: flex; gap: 14px;
+  font-family: var(--mono); font-size: 10px; color: var(--dim);
+  margin-top: 8px; padding-top: 6px;
+  border-top: 1px dashed var(--border);
+}
+
+/* Test Case Steps panel */
+.tc-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--border);
+}
+.tc-source {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 2px;
+  border: 1px solid var(--border-bright);
+}
+.tc-source.tfs { color: var(--accent); border-color: rgba(92,227,255,0.45);
+                 background: rgba(92,227,255,0.10);
+                 box-shadow: 0 0 10px rgba(92,227,255,0.10); }
+.tc-source.fixture { color: var(--good); border-color: rgba(108,255,178,0.40);
+                     background: rgba(108,255,178,0.08); }
+.tc-source.synthesis { color: var(--warn); border-color: rgba(255,211,74,0.40);
+                       background: rgba(255,211,74,0.08); }
+.tc-id { font-family: var(--mono); font-size: 11px; color: var(--muted);
+         letter-spacing: 1px; }
+.tc-title { color: var(--text); font-size: 12.5px; font-weight: 600;
+            flex: 1; word-break: break-word; }
+.tc-meta-row { display: flex; gap: 12px; font-family: var(--mono);
+               font-size: 10px; color: var(--dim); margin-bottom: 12px; }
+.tc-intent {
+  border: 1px solid rgba(92,227,255,0.30);
+  background: rgba(92,227,255,0.04);
+  border-radius: 3px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  box-shadow: inset 0 0 18px rgba(92,227,255,0.03);
+}
+.tc-intent-label {
+  font-family: var(--mono); font-size: 9.5px; letter-spacing: 1.8px;
+  color: var(--accent); margin-bottom: 6px;
+}
+.tc-intent-headline {
+  color: var(--text); font-weight: 600; font-size: 12.5px;
+  line-height: 1.4; margin-bottom: 6px;
+}
+.tc-intent-line {
+  font-size: 11.5px; color: var(--text); line-height: 1.5; padding: 2px 0;
+}
+.tc-intent-line .k {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 1px;
+  text-transform: uppercase; color: var(--muted); margin-right: 6px;
+}
+.tc-must-verify {
+  margin: 6px 0 0 0; padding: 0; list-style: none;
+}
+.tc-must-verify li {
+  padding: 3px 0 3px 14px; position: relative;
+  font-size: 11px; color: var(--text); line-height: 1.4;
+}
+.tc-must-verify li::before {
+  content: "▸"; position: absolute; left: 0; top: 3px;
+  color: var(--accent); font-size: 9px;
+}
+.tc-step {
+  display: grid;
+  grid-template-columns: 22px 22px 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 8px 4px;
+  border-bottom: 1px dashed var(--border);
+  font-size: 12px;
+}
+.tc-step:last-child { border-bottom: 0; }
+.tc-step .num { color: var(--muted); font-family: var(--mono); font-size: 11px; text-align: right; }
+.tc-step .marker {
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--bg-3);
+  border: 1px solid var(--border-bright);
+  display: inline-block;
+  margin-top: 1px;
+}
+.tc-step.pass .marker {
+  background: var(--good);
+  border-color: var(--good);
+  box-shadow: 0 0 8px rgba(108,255,178,0.4);
+}
+.tc-step.fail .marker {
+  background: var(--bad);
+  border-color: var(--bad);
+  box-shadow: 0 0 8px rgba(255,91,106,0.5);
+}
+.tc-step.running .marker {
+  background: var(--accent);
+  border-color: var(--accent);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.tc-step .action { color: var(--text); line-height: 1.45; word-break: break-word; }
+.tc-step .expected {
+  color: var(--muted); font-size: 11px; margin-top: 3px; font-style: italic;
+  word-break: break-word;
+}
+.tc-step .step-meta {
+  font-family: var(--mono); font-size: 10px; color: var(--dim);
+  margin-top: 3px;
+}
+
+/* Senior Crew panel */
+.crew-section { margin-bottom: 12px; }
+.crew-section:last-child { margin-bottom: 0; }
+.crew-label {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 5px 0;
+}
+.crew-section .crew-text { color: var(--text); font-size: 12px; line-height: 1.55; }
+.crew-list { margin: 4px 0 0 0; padding: 0; list-style: none; }
+.crew-list li {
+  padding: 4px 0 4px 14px;
+  position: relative;
+  color: var(--text);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.crew-list li::before {
+  content: "▸";
+  position: absolute; left: 0; top: 4px;
+  color: var(--accent);
+  font-size: 10px;
+}
+.crew-section.review .crew-list li { font-family: var(--mono); font-size: 11px; }
+.crew-sev {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 1px;
+  padding: 1px 6px;
+  border-radius: 2px;
+  margin-right: 8px;
+  text-transform: uppercase;
+}
+.crew-sev.blocker { background: rgba(255,91,106,0.18); color: var(--bad); }
+.crew-sev.major   { background: rgba(255,211,74,0.18); color: var(--warn); }
+.crew-sev.minor   { background: rgba(108,255,178,0.10); color: var(--good); }
+.crew-sev.info    { background: var(--bg-3); color: var(--muted); }
+.crew-meta {
+  display: flex; gap: 14px; align-items: center;
+  margin-top: 10px;
+  font-family: var(--mono); font-size: 10px;
+  color: var(--dim);
+  border-top: 1px dashed var(--border);
+  padding-top: 8px;
+}
+.crew-meta .pill {
+  padding: 2px 8px; border-radius: 2px; background: var(--bg-3);
+  letter-spacing: 1px; text-transform: uppercase;
+}
+
+/* Conversation panel */
+.conv-history {
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 12px 14px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  border-bottom: 1px solid var(--border);
+}
+.conv-history::-webkit-scrollbar { width: 6px; }
+.conv-history::-webkit-scrollbar-thumb { background: var(--border-bright); }
+.conv-turn { padding: 6px 0; display: grid; grid-template-columns: 44px 1fr; gap: 10px; }
+.conv-turn .who {
+  font-size: 9.5px; letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--muted); padding-top: 3px;
+}
+.conv-turn.user .who { color: var(--accent); }
+.conv-turn.apex .who { color: var(--good); }
+.conv-turn .text { color: var(--text); word-break: break-word; }
+.conv-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 12px;
+  background: var(--bg-2);
+}
+.conv-state {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--muted);
+  flex: 1;
+}
+.conv-state.listening { color: var(--accent); }
+.conv-state.awaiting { color: var(--warn); }
+.conv-toggle {
+  background: transparent; border: 1px solid var(--border-bright);
+  color: var(--muted); padding: 5px 12px; border-radius: 3px;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 1.5px;
+  text-transform: uppercase; cursor: pointer;
+}
+.conv-toggle:hover { color: var(--accent); border-color: var(--accent); }
+.conv-toggle.active {
+  background: var(--accent-dim); color: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 14px rgba(92,227,255,0.15);
+}
+
+/* Artifacts */
+.artifact-group { margin-bottom: 14px; }
+.artifact-group .group-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 4px 2px;
+}
+.artifact-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  margin: 3px 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  transition: border-color 0.15s, background 0.15s;
+  text-decoration: none;
+  color: var(--text);
+}
+.artifact-item:hover { border-color: var(--border-bright); background: var(--bg-2); }
+.artifact-item .a-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.artifact-item .a-meta { color: var(--dim); font-size: 10px; flex-shrink: 0; }
+
+/* Empty states */
+.empty {
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 11px;
+  text-align: center;
+  padding: 14px;
+  font-style: italic;
+}
+
+</style>
+</head>
+<body>
+
+<!-- Boot Beacon overlay — fades in on load, dismissible -->
+<div id="beacon" class="beacon">
+  <div class="beacon-frame">
+    <div class="beacon-mark">APEX</div>
+    <div class="beacon-tagline" id="beacon-tagline">Autonomous Product Experience Agent</div>
+    <div class="beacon-line" id="beacon-line">— booting capability manifest —</div>
+    <div class="beacon-stats" id="beacon-stats"></div>
+    <button class="beacon-dismiss" id="beacon-dismiss">enter</button>
+  </div>
+</div>
+
+<header>
+  <div class="brand">
+    <span class="mark">APEX</span>
+    <span class="sep">//</span>
+    <span class="sub">AGENTIC OS</span>
+  </div>
+  <div class="hud">
+    <span class="chip" id="cost-chip">$0.0000 / $50</span>
+    <span class="chip" id="voice-chip" title="Voice listening state">
+      <span class="dot" id="voice-dot"></span> VOICE
+    </span>
+    <span class="chip" id="status-chip">
+      <span class="dot" id="status-dot"></span>
+      <span id="status-text">idle</span>
+    </span>
+  </div>
+</header>
+
+<main>
+  <!-- ═══ Agents column ════════════════════════════════════════════ -->
+  <section class="col">
+    <h2>Agent Roster</h2>
+    <div id="agents"></div>
+
+    <h2>Telemetry</h2>
+    <div class="panel telemetry">
+      <div class="row"><span class="key">spend</span><span class="val" id="t-spend">$0.0000</span></div>
+      <div class="row"><span class="key">calls</span><span class="val" id="t-calls">0</span></div>
+      <div class="row"><span class="key">cache hits</span><span class="val muted" id="t-cache">0</span></div>
+      <div class="row"><span class="key">budget</span><span class="val muted" id="t-budget">$50</span></div>
+      <div class="row"><span class="key">jobs run</span><span class="val muted" id="t-jobs">0</span></div>
+    </div>
+  </section>
+
+  <!-- ═══ Command column ═══════════════════════════════════════════ -->
+  <section class="col">
+    <h2>Command</h2>
+    <div class="panel accent">
+      <div class="cmd-tabs">
+        <button data-kind="tc" class="active">test case</button>
+        <button data-kind="goal">goal</button>
+        <button data-kind="db">db</button>
+      </div>
+      <div class="prompt-row">
+        <input id="run-input" type="text" placeholder="1003" autofocus />
+        <button class="btn-mic" id="mic-btn" title="Voice command (Ctrl+Shift+V)">▶</button>
+        <button id="run-btn">Run</button>
+      </div>
+      <div class="hint" id="run-hint">Enter a TFS test case id. Or click ▶ and say "Hey APEX, ..."</div>
+      <div id="run-banner" class="banner"></div>
+    </div>
+
+    <h2>Test Case Steps</h2>
+    <div class="panel" id="tc-panel">
+      <div class="empty">No test case loaded. Submit a TC id to fetch its steps.</div>
+    </div>
+
+    <h2>Senior Crew</h2>
+    <div class="panel" id="crew-panel">
+      <div class="empty">No briefing yet. Run a test case to see the crew weigh in.</div>
+    </div>
+
+    <h2>Recent runs</h2>
+    <div id="history"><div class="empty">No runs yet.</div></div>
+
+    <h2>Deliver</h2>
+    <div class="panel deliver-card">
+      <button id="deliver-btn">⏏  Open latest in IntelliJ</button>
+    </div>
+    <div id="deliver-banner" class="banner"></div>
+
+    <h2>Artifacts</h2>
+    <div id="artifacts"></div>
+  </section>
+
+  <!-- ═══ Activity column ═══════════════════════════════════════════ -->
+  <section class="col">
+    <h2>Conversation</h2>
+    <div class="panel" style="padding: 0;">
+      <div id="conv-history" class="conv-history"></div>
+      <div class="conv-bar">
+        <span class="conv-state" id="conv-state">idle</span>
+        <button id="conv-listen-toggle" class="conv-toggle">▶ continuous</button>
+        <button id="conv-reset" class="conv-toggle" title="Clear conversation history">↻</button>
+      </div>
+    </div>
+
+    <h2>Live Browser</h2>
+    <div class="panel" style="padding: 0;">
+      <div class="live-frame">
+        <img id="live-img" alt="No live capture" />
+        <div class="live-overlay" id="live-overlay">
+          <span class="live-dot"></span>
+          <span id="live-meta">idle</span>
+        </div>
+      </div>
+    </div>
+
+    <h2>Live Script</h2>
+    <div class="panel" id="script-panel">
+      <div class="empty">No script yet. The Java will appear here once code-gen completes (~30-60s into a run).</div>
+    </div>
+
+    <h2>Decision Trace</h2>
+    <div id="trace" class="trace-pane"></div>
+
+    <h2>Activity Stream</h2>
+    <div id="log-pane" class="activity-pane"></div>
+  </section>
+</main>
+
+<div id="voice-flash" class="voice-flash"></div>
+
+<script>
+// ────────────────────────────────────────────────────────────────────
+// State
+// ────────────────────────────────────────────────────────────────────
+let activeKind = "tc";
+let voiceWakeActive = false;
+let voiceAvailable = false;
+const agentLastActive = new Map();   // agent name -> ts (ms) of most recent log
+const HINTS = {
+  tc: "Enter a TFS test case id (e.g. 1003). Or click ▶ for voice.",
+  goal: "Describe what APEX should do, in plain English.",
+  db: "Format:  <template>|query:<NAME>   or   <template>|sql:SELECT ..."
+};
+const PLACEHOLDERS = {
+  tc: "1003",
+  goal: "verify the RM dashboard renders forecasts",
+  db: "exampleJdbcTemplate|sql:SELECT 1"
+};
+
+// Canonical agent roster (key = component name as it appears in log records)
+const AGENTS = [
+  { key: "NAVIGATOR",         label: "Navigator",  detail: "Drives Selenium + decides actions" },
+  { key: "ANALYSER",          label: "Analyser",   detail: "Deep-thinks bugs from evidence" },
+  { key: "HEALER",            label: "Healer",     detail: "Recovers from broken selectors" },
+  { key: "QUALITY-VERDICT",   label: "Verdict",    detail: "Multi-evidence step aggregator" },
+  { key: "QUALITY-SELECTOR",  label: "Selector",   detail: "Pre-click verification + disambig" },
+  { key: "CODER",             label: "Coder",      detail: "Generates Java test class" },
+  { key: "CODER-DBCFG",       label: "DB Config",  detail: "Resolves team JdbcTemplates" },
+  { key: "DB",                label: "DB Agent",   detail: "Read-only SQL executor" },
+  { key: "INTEGRATION-DELIVER", label: "Delivery", detail: "Places Java + opens IDE" },
+  { key: "INTEGRATOR",        label: "Integrator", detail: "PRs + TFS updates" },
+  { key: "REPORTER",          label: "Reporter",   detail: "Run report renderer" },
+  { key: "PREDICTOR",         label: "Predictor",  detail: "XGBoost failure probability" },
+  { key: "VOICE-SHELL",       label: "Voice",      detail: "Hey APEX dispatch" },
+  { key: "QUALITY-COST",      label: "Cost",       detail: "Token + USD accounting" },
+];
+
+// ────────────────────────────────────────────────────────────────────
+// Agent roster render
+// ────────────────────────────────────────────────────────────────────
+function renderAgents() {
+  const now = Date.now();
+  const STALE_MS = 4000;   // an agent counts as "live" if logged in the last 4s
+  const html = AGENTS.map(a => {
+    const lastActive = agentLastActive.get(a.key) || 0;
+    const live = (now - lastActive) < STALE_MS;
+    return `
+      <div class="agent-row ${live ? 'live' : 'idle'}" title="${a.detail}">
+        <span class="dot ${live ? 'live' : ''}"></span>
+        <span class="name">${a.label}</span>
+        <span class="state">${live ? 'LIVE' : 'idle'}</span>
+      </div>
+    `;
+  }).join("");
+  document.getElementById("agents").innerHTML = html;
+}
+renderAgents();
+setInterval(renderAgents, 700);
+
+// ────────────────────────────────────────────────────────────────────
+// Tabs
+// ────────────────────────────────────────────────────────────────────
+const tabs = document.querySelectorAll(".cmd-tabs button");
+tabs.forEach(b => b.addEventListener("click", () => {
+  tabs.forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  activeKind = b.dataset.kind;
+  document.getElementById("run-hint").textContent = HINTS[activeKind];
+  document.getElementById("run-input").placeholder = PLACEHOLDERS[activeKind];
+}));
+
+// ────────────────────────────────────────────────────────────────────
+// Run
+// ────────────────────────────────────────────────────────────────────
+document.getElementById("run-btn").addEventListener("click", submitRun);
+document.getElementById("run-input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") submitRun();
+});
+
+async function submitRun() {
+  const input = document.getElementById("run-input");
+  const value = input.value.trim();
+  if (!value) return;
+  const banner = document.getElementById("run-banner");
+  banner.className = "banner";
+  banner.textContent = "";
+  try {
+    const r = await fetch("/api/run", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({kind: activeKind, value}),
+    });
+    const data = await r.json();
+    if (data.accepted) {
+      banner.className = "banner ok";
+      banner.textContent = "Accepted — job " + data.job_id;
+      input.value = "";
+    } else {
+      banner.className = "banner bad";
+      banner.textContent = "Refused: " + (data.reason || "unknown");
+    }
+  } catch (err) {
+    banner.className = "banner bad";
+    banner.textContent = "Request failed: " + err;
+  }
+  refreshStatus();
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Status + recent runs
+// ────────────────────────────────────────────────────────────────────
+async function refreshStatus() {
+  try {
+    const r = await fetch("/api/status");
+    const data = await r.json();
+
+    const statusDot = document.getElementById("status-dot");
+    const statusText = document.getElementById("status-text");
+    const statusChip = document.getElementById("status-chip");
+    statusText.textContent = data.status;
+    statusDot.className = "dot " + (data.status === "running" ? "live" : "good");
+    statusChip.className = "chip " + (data.status === "running" ? "live" : "");
+
+    const hist = document.getElementById("history");
+    const items = data.current_job ? [{...data.current_job, _live: true}, ...(data.history || [])]
+                                   : (data.history || []);
+    if (items.length === 0) {
+      hist.innerHTML = `<div class="empty">No runs yet.</div>`;
+    } else {
+      hist.innerHTML = items.slice(0, 12).map(j => {
+        const cls = j._live ? "running" : (j.status || "pending");
+        const kind = (j.kind || "?").toUpperCase();
+        const value = (j.value || "").length > 36 ? j.value.slice(0, 33) + "..." : (j.value || "");
+        const meta = [
+          j.id ? "#" + j.id.slice(0, 6) : "",
+          j._live ? "LIVE" : (j.verdict || j.status || ""),
+          j.artifacts && j.artifacts.duration_ms ? (j.artifacts.duration_ms + "ms") : "",
+        ].filter(Boolean).join("  ·  ");
+        return `<div class="run-item ${cls}">
+          <span class="marker"></span>
+          <div>
+            <div class="label">${esc(value)}</div>
+            <div class="meta">${esc(meta)}</div>
+          </div>
+          <span class="kind">${esc(kind)}</span>
+        </div>`;
+      }).join("");
+    }
+    document.getElementById("t-jobs").textContent = (data.history || []).length;
+  } catch (e) { /* ignore */ }
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Cost
+// ────────────────────────────────────────────────────────────────────
+async function refreshCost() {
+  try {
+    const r = await fetch("/api/cost");
+    const data = await r.json();
+    const chip = document.getElementById("cost-chip");
+    const spent = data.total_usd || 0;
+    const budget = data.budget_usd || 50;
+    chip.textContent = "$" + spent.toFixed(4) + " / $" + budget.toFixed(0)
+                     + "  ·  " + (data.total_calls || 0) + " calls";
+    chip.className = "chip";
+    if (data.over_budget) chip.classList.add("bad");
+    else if (spent / budget > 0.8) chip.classList.add("warn");
+    document.getElementById("t-spend").textContent = "$" + spent.toFixed(4);
+    document.getElementById("t-calls").textContent = data.total_calls || 0;
+    document.getElementById("t-cache").textContent = data.total_cache_read_tokens || 0;
+    document.getElementById("t-budget").textContent = "$" + budget.toFixed(0);
+  } catch (e) { /* ignore */ }
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Voice
+// ────────────────────────────────────────────────────────────────────
+async function refreshVoice() {
+  try {
+    const r = await fetch("/api/voice/status");
+    const data = await r.json();
+    voiceWakeActive = !!data.wake_active;
+    const serverMic = !!data.available;
+    const browserMic = !!SpeechRecognition;
+    voiceAvailable = serverMic || browserMic;
+
+    const chip = document.getElementById("voice-chip");
+    const dot = document.getElementById("voice-dot");
+    if (voiceWakeActive) {
+      chip.className = "chip live";
+      dot.className = "dot live";
+      chip.title = "Wake-word listener ACTIVE — say 'Hey APEX'";
+    } else if (browserMic) {
+      chip.className = "chip";
+      dot.className = "dot good";
+      chip.title = "Voice ready (browser speech recognition)";
+    } else if (serverMic) {
+      chip.className = "chip";
+      dot.className = "dot good";
+      chip.title = "Voice ready (server pyaudio + Whisper)";
+    } else {
+      chip.className = "chip";
+      dot.className = "dot";
+      chip.title = "Voice unavailable. Use Chrome/Edge, or install pyaudio + speech_recognition + set OPENAI_API_KEY";
+    }
+  } catch (e) { /* ignore */ }
+}
+
+// Voice — full conversational mode.
+//   1. Browser Web Speech API captures one utterance
+//   2. Transcript POSTs to /api/converse (multi-turn, history-aware)
+//   3. APEX speaks back; if continuous mode is on AND APEX is awaiting a
+//      follow-up OR the user didn't say "thanks APEX", mic restarts.
+//
+// Continuous mode is toggled by the "▶ continuous" button. It keeps the
+// mic hot across utterances so you can have a real back-and-forth.
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let _recognizer = null;
+let _continuous = false;       // user-controlled mode
+let _expectFollowUp = false;   // APEX asked us a question; expect immediate reply
+
+document.getElementById("mic-btn").addEventListener("click", () => {
+  const btn = document.getElementById("mic-btn");
+  if (btn.classList.contains("live")) {
+    stopMic();
+    return;
+  }
+  if (SpeechRecognition) {
+    startBrowserCapture(btn);
+    return;
+  }
+  if (!voiceAvailable) {
+    flashVoice("Browser speech not supported. Use Chrome/Edge.");
+    return;
+  }
+  btn.classList.add("live");
+  flashVoice("Listening (server)...");
+  fetch("/api/voice", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({action: "push_to_talk"}),
+  }).catch(() => {});
+  setTimeout(() => btn.classList.remove("live"), 6000);
+});
+
+document.getElementById("conv-listen-toggle").addEventListener("click", () => {
+  _continuous = !_continuous;
+  const btn = document.getElementById("conv-listen-toggle");
+  btn.classList.toggle("active", _continuous);
+  btn.textContent = _continuous ? "■ continuous" : "▶ continuous";
+  document.getElementById("conv-state").className = "conv-state " + (_continuous ? "listening" : "");
+  document.getElementById("conv-state").textContent = _continuous ? "continuous mode" : "idle";
+  if (_continuous) {
+    startBrowserCapture(document.getElementById("mic-btn"));
+  } else {
+    stopMic();
+  }
+});
+
+document.getElementById("conv-reset").addEventListener("click", async () => {
+  await fetch("/api/converse/reset", {method: "POST"});
+  refreshConversation();
+});
+
+function stopMic() {
+  if (_recognizer) try { _recognizer.stop(); } catch (e) {}
+  document.getElementById("mic-btn").classList.remove("live");
+}
+
+function startBrowserCapture(btn) {
+  if (!SpeechRecognition) {
+    flashVoice("Web Speech API unavailable — use Chrome or Edge.");
+    return;
+  }
+  try {
+    _recognizer = new SpeechRecognition();
+  } catch (e) {
+    flashVoice("Speech API failed: " + e);
+    return;
+  }
+  _recognizer.lang = "en-US";
+  _recognizer.interimResults = true;
+  _recognizer.continuous = false;
+  _recognizer.maxAlternatives = 1;
+
+  let finalText = "";
+  btn.classList.add("live");
+  flashVoice("Listening...");
+
+  _recognizer.onresult = (evt) => {
+    let interim = "";
+    for (let i = evt.resultIndex; i < evt.results.length; i++) {
+      const part = evt.results[i][0].transcript;
+      if (evt.results[i].isFinal) finalText += part;
+      else interim += part;
+    }
+    flashVoice((finalText + interim).trim() || "...");
+  };
+  _recognizer.onerror = (evt) => {
+    btn.classList.remove("live");
+    if (evt.error === "no-speech") {
+      if (_continuous) { setTimeout(() => startBrowserCapture(btn), 250); return; }
+      flashVoice("I didn't hear anything.");
+    } else if (evt.error === "not-allowed") {
+      _continuous = false;
+      document.getElementById("conv-listen-toggle").classList.remove("active");
+      document.getElementById("conv-listen-toggle").textContent = "▶ continuous";
+      flashVoice("Mic permission denied. Click the address-bar lock to allow.");
+    } else {
+      flashVoice("Speech error: " + evt.error);
+    }
+  };
+  _recognizer.onend = async () => {
+    btn.classList.remove("live");
+    const text = (finalText || "").trim();
+    if (!text) {
+      if (_continuous) setTimeout(() => startBrowserCapture(btn), 250);
+      return;
+    }
+    flashVoice("▶ " + text);
+    try {
+      const r = await fetch("/api/converse", {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({text}),
+      });
+      const data = await r.json();
+      if (data.ok) {
+        const action = data.intent && data.intent.action;
+        if (action === "ask") {
+          flashVoice("? " + (data.intent.speak || "..."));
+          _expectFollowUp = true;
+        } else if (data.intent && data.intent.ended) {
+          flashVoice("✓ session closed");
+          _expectFollowUp = false;
+          _continuous = false;
+          document.getElementById("conv-listen-toggle").classList.remove("active");
+          document.getElementById("conv-listen-toggle").textContent = "▶ continuous";
+        } else {
+          flashVoice("✓ " + (action || "ok") + (data.job_id ? "  job " + data.job_id : ""));
+          _expectFollowUp = false;
+        }
+        refreshConversation();
+      }
+    } catch (e) {
+      flashVoice("Dispatch failed: " + e);
+    }
+    // Continuous mode: restart the mic for the next utterance.
+    if (_continuous && !_recognizer._stopping) {
+      setTimeout(() => startBrowserCapture(btn), 350);
+    }
+  };
+  try { _recognizer.start(); }
+  catch (e) {
+    btn.classList.remove("live");
+    flashVoice("Recogniser already running.");
+  }
+}
+
+function flashVoice(text) {
+  const f = document.getElementById("voice-flash");
+  f.textContent = text.startsWith("▶") || text.startsWith("✓") || text.startsWith("✗") ? text : ("▶  " + text);
+  f.classList.add("show");
+  clearTimeout(f._t);
+  f._t = setTimeout(() => f.classList.remove("show"), 4500);
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Deliver
+// ────────────────────────────────────────────────────────────────────
+document.getElementById("deliver-btn").addEventListener("click", async () => {
+  const btn = document.getElementById("deliver-btn");
+  const banner = document.getElementById("deliver-banner");
+  btn.disabled = true;
+  banner.className = "banner";
+  try {
+    const r = await fetch("/api/deliver", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({open_ide: true}),
+    });
+    const data = await r.json();
+    if (data.delivered) {
+      banner.className = "banner ok";
+      banner.textContent = (data.bytes_written || 0) + "B → "
+        + ((data.target_path || "").split(/[\\/]/).slice(-3).join("/"))
+        + "  ·  " + (data.ide_opened ? "IntelliJ launched" : (data.ide_error || "IDE not opened"));
+    } else {
+      banner.className = "banner bad";
+      banner.textContent = data.error || "delivery failed";
+    }
+  } catch (err) {
+    banner.className = "banner bad";
+    banner.textContent = "Request failed: " + err;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ────────────────────────────────────────────────────────────────────
+// Activity stream (SSE) — also drives agent activity inference
+// ────────────────────────────────────────────────────────────────────
+const logPane = document.getElementById("log-pane");
+const es = new EventSource("/api/logs/stream");
+es.onmessage = (e) => {
+  try {
+    const r = JSON.parse(e.data);
+    const compName = (r.name || "").replace(/^APEX-/, "");
+    agentLastActive.set(compName, Date.now());
+
+    const ts = new Date(r.ts * 1000).toLocaleTimeString().slice(0, 8);
+    const line = document.createElement("div");
+    line.className = "log-line " + (r.level || "");
+    line.innerHTML = `<span class="ts">${ts}</span>`
+                   + `<span class="lvl">${esc((r.level || '').slice(0,4))}</span>`
+                   + `<span class="name">${esc(compName.slice(0,11))}</span>`
+                   + `<span class="msg">${esc(r.message || '')}</span>`;
+    logPane.appendChild(line);
+    while (logPane.children.length > 1000) logPane.removeChild(logPane.firstChild);
+    logPane.scrollTop = logPane.scrollHeight;
+  } catch (err) {}
+};
+
+// ────────────────────────────────────────────────────────────────────
+// Helpers + loops
+// ────────────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Artifacts panel — visibility into what APEX has actually produced
+// ────────────────────────────────────────────────────────────────────
+async function refreshArtifacts() {
+  try {
+    const r = await fetch("/api/artifacts");
+    const data = await r.json();
+    const groups = [
+      ["Reports (HTML)", data.reports || [], "html"],
+      ["Generated Java", data.generated || [], "java"],
+      ["Delivered to team repo", data.delivered || [], "delivered"],
+      ["Screenshots", data.screenshots || [], "png"],
+      ["Videos", data.videos || [], "mp4"],
+      ["DB audit", data.db_audit || [], "jsonl"],
+    ];
+    const html = groups.filter(g => g[1].length > 0).map(([label, items, kind]) => {
+      const rows = items.map(it => {
+        const url = it.url || "#";
+        const size = formatBytes(it.size);
+        const age = formatAge(it.modified);
+        return `<a class="artifact-item" href="${esc(url)}" target="_blank">
+          <span class="a-name">${esc(it.name)}</span>
+          <span class="a-meta">${size} · ${age}</span>
+        </a>`;
+      }).join("");
+      return `<div class="artifact-group">
+        <div class="group-label">${esc(label)}  ·  ${items.length}</div>
+        ${rows}
+      </div>`;
+    }).join("");
+    document.getElementById("artifacts").innerHTML =
+      html || `<div class="empty">No artifacts yet. Run a test case to start producing.</div>`;
+  } catch (e) { /* ignore */ }
+}
+
+function formatBytes(n) {
+  if (!n) return "0B";
+  if (n < 1024) return n + "B";
+  if (n < 1024*1024) return (n/1024).toFixed(1) + "K";
+  return (n/1024/1024).toFixed(1) + "M";
+}
+function formatAge(ts) {
+  if (!ts) return "";
+  const sec = (Date.now()/1000) - ts;
+  if (sec < 60) return Math.floor(sec) + "s ago";
+  if (sec < 3600) return Math.floor(sec/60) + "m ago";
+  if (sec < 86400) return Math.floor(sec/3600) + "h ago";
+  return Math.floor(sec/86400) + "d ago";
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Conversation panel — turn-by-turn dialogue
+// ────────────────────────────────────────────────────────────────────
+async function refreshConversation() {
+  try {
+    const r = await fetch("/api/converse/state");
+    const data = await r.json();
+    const conv = (data && data.conversation) || {};
+    const turns = conv.history || [];
+    const pane = document.getElementById("conv-history");
+    if (turns.length === 0) {
+      pane.innerHTML = `<div class="empty">No conversation yet. Click ▶ continuous and say "Hey APEX".</div>`;
+    } else {
+      pane.innerHTML = turns.map(t => `
+        <div class="conv-turn ${t.role}">
+          <span class="who">${t.role === 'user' ? 'YOU' : 'APEX'}</span>
+          <span class="text">${esc(t.text)}</span>
+        </div>
+      `).join("");
+      pane.scrollTop = pane.scrollHeight;
+    }
+    const stateEl = document.getElementById("conv-state");
+    if (conv.pending) {
+      stateEl.className = "conv-state awaiting";
+      stateEl.textContent = "awaiting " + conv.pending.awaiting;
+    } else if (_continuous) {
+      stateEl.className = "conv-state listening";
+      stateEl.textContent = "continuous mode";
+    } else {
+      stateEl.className = "conv-state";
+      stateEl.textContent = conv.active ? "session active" : "idle";
+    }
+  } catch (e) { /* ignore */ }
+}
+
+setInterval(refreshStatus, 1500);
+setInterval(refreshCost, 3500);
+setInterval(refreshVoice, 4000);
+setInterval(refreshArtifacts, 5000);
+// ────────────────────────────────────────────────────────────────────
+// Senior Crew panel — briefing + retro + review panel for the latest run
+// ────────────────────────────────────────────────────────────────────
+async function refreshCrew() {
+  try {
+    const r = await fetch("/api/crew");
+    const data = await r.json();
+    const brief = data.briefing || {};
+    const retro = data.retrospective || {};
+    const review = data.review_panel || {};
+    const pane = document.getElementById("crew-panel");
+
+    const hasAny = (brief.raw_text || brief.scope || retro.raw_text || retro.headline
+                    || (review.reviews && review.reviews.length));
+    if (!hasAny) {
+      pane.innerHTML = `<div class="empty">No briefing yet. Run a test case to see the crew weigh in.</div>`;
+      return;
+    }
+
+    const sections = [];
+    if (brief.raw_text || brief.scope) {
+      let body = brief.raw_text || brief.scope;
+      if (brief.risks && brief.risks.length) {
+        body += `<ul class="crew-list">${brief.risks.map(r => `<li>${esc(r)}</li>`).join("")}</ul>`;
+      }
+      sections.push(`
+        <div class="crew-section">
+          <div class="crew-label">▌ Pre-flight</div>
+          <div class="crew-text">${esc(brief.scope) || ""}${brief.raw_text && brief.raw_text !== brief.scope ? "<br/>" + esc(brief.raw_text) : ""}</div>
+          ${brief.risks && brief.risks.length ? `<ul class="crew-list">${brief.risks.map(r => `<li>${esc(r)}</li>`).join("")}</ul>` : ""}
+        </div>
+      `);
+    }
+    if (review.reviews && review.reviews.length) {
+      const comments = [];
+      for (const rev of review.reviews) {
+        for (const c of (rev.comments || [])) {
+          comments.push(`<li>
+            <span class="crew-sev ${esc(c.severity || 'info')}">${esc(c.severity || 'info')}</span>
+            <span style="color: var(--accent);">${esc(rev.reviewer)}</span> ·
+            <span style="color: var(--muted);">${esc(c.line_reference || '')}</span> —
+            ${esc(c.comment || '')}
+          </li>`);
+        }
+      }
+      sections.push(`
+        <div class="crew-section review">
+          <div class="crew-label">▌ Code Review Panel (${esc(review.blocker_count || 0)} blocker · ${esc(review.major_count || 0)} major${review.refactored ? ' · refactored' : ''})</div>
+          ${comments.length
+            ? `<ul class="crew-list">${comments.slice(0, 10).join("")}</ul>`
+            : `<div class="crew-text" style="color: var(--good);">No comments — clean.</div>`}
+        </div>
+      `);
+    }
+    // Functional outcome — the honest verdict ("did the scenario succeed?")
+    const fo = data.functional_outcome || {};
+    if (fo.verdict) {
+      const v = String(fo.verdict).toLowerCase();
+      const colour = v === "achieved" ? "var(--good)" :
+                     v === "failed"   ? "var(--bad)"  :
+                     v === "partial"  ? "var(--warn)" : "var(--muted)";
+      sections.push(`
+        <div class="crew-section">
+          <div class="crew-label">▌ Functional Outcome</div>
+          <div class="crew-text" style="font-weight: 700; color: ${colour}; text-transform: uppercase; letter-spacing: 1.5px;">${esc(v)}</div>
+          ${fo.reasoning ? `<div class="crew-text" style="margin-top: 6px;">${esc(fo.reasoning)}</div>` : ""}
+          ${fo.verified_items && fo.verified_items.length ? `<div class="crew-text" style="margin-top: 6px; color: var(--good);">Verified: ${esc(fo.verified_items.join(" · "))}</div>` : ""}
+          ${fo.unverified_items && fo.unverified_items.length ? `<div class="crew-text" style="margin-top: 4px; color: var(--bad);">NOT verified: ${esc(fo.unverified_items.join(" · "))}</div>` : ""}
+        </div>
+      `);
+    }
+    if (retro.headline || retro.raw_text) {
+      sections.push(`
+        <div class="crew-section">
+          <div class="crew-label">▌ Retrospective</div>
+          <div class="crew-text" style="font-weight: 600;">${esc(retro.headline || "")}</div>
+          ${retro.what_happened ? `<div class="crew-text" style="margin-top: 4px;">${esc(retro.what_happened)}</div>` : ""}
+          ${retro.what_we_learned ? `<div class="crew-text" style="margin-top: 4px; color: var(--muted);">${esc(retro.what_we_learned)}</div>` : ""}
+          ${retro.follow_ups && retro.follow_ups.length ? `<ul class="crew-list">${retro.follow_ups.map(f => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}
+        </div>
+      `);
+    }
+    sections.push(`<div class="crew-meta">
+      ${data.test_case ? `<span class="pill">TC ${esc(data.test_case)}</span>` : ""}
+      ${data.run_id ? `<span>${esc(data.run_id)}</span>` : ""}
+    </div>`);
+    pane.innerHTML = sections.join("");
+  } catch (e) { /* ignore */ }
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Boot Beacon — typewriter intro from /api/capability
+// ────────────────────────────────────────────────────────────────────
+async function bootBeacon() {
+  const lineEl = document.getElementById("beacon-line");
+  const statsEl = document.getElementById("beacon-stats");
+  const dismissBtn = document.getElementById("beacon-dismiss");
+  const beacon = document.getElementById("beacon");
+  dismissBtn.addEventListener("click", () => {
+    beacon.classList.add("dismissed");
+    setTimeout(() => beacon.style.display = "none", 500);
+  });
+
+  let manifest = {};
+  try {
+    const r = await fetch("/api/capability");
+    manifest = await r.json();
+  } catch (e) {
+    lineEl.textContent = "Capability check failed — entering dashboard anyway.";
+    return;
+  }
+
+  // Build narrative lines from the manifest.
+  const lines = [];
+  const a = manifest.agents || {};
+  const db = manifest.db || {};
+  const rag = manifest.rag || {};
+  const v = manifest.voice || {};
+  const ide = manifest.ide || {};
+  const last = manifest.last_run || {};
+  const budget = manifest.budget || {};
+
+  lines.push(`I am online with ${a.count || 0} agents and 4 quality gates.`);
+  if (db.templates) {
+    lines.push(`Connected to ${db.templates} JdbcTemplate beans across ${Object.keys(db.by_engine || {}).length} engine(s), with ${db.queries} named queries.`);
+  }
+  if (rag.available) {
+    lines.push(`Indexed ${rag.java_files || 0} test files and ${rag.page_objects || 0} page objects from your repo.`);
+  }
+  const voiceState = v.wake_active ? "wake-word listening" : (v.available ? "ready for push-to-talk" : "browser speech ready");
+  lines.push(`Voice ${voiceState}. ${ide.found ? "IntelliJ found and standing by." : "IntelliJ not yet located — set APEX_IDEA_EXE."}`);
+
+  // Honest about missing creds — better the audience hears it now than the run dies later.
+  const prod = manifest.product || {};
+  if (prod.url && !prod.ready) {
+    const need = [];
+    if (!prod.has_username) need.push("APEX_USERNAME");
+    if (!prod.has_password) need.push("APEX_PASSWORD");
+    lines.push(`Warning: product URL set but ${need.join(" + ")} is missing from .env — runs will fail at login.`);
+  }
+
+  if (last.session_id) {
+    lines.push(`Last run was TC ${last.test_case} — ${last.passed_steps || 0} of ${last.total_steps || 0} steps passed, ${last.bugs || 0} bug(s).`);
+  }
+  lines.push(`What should we work on?`);
+
+  // Build the stats grid.
+  const stats = [
+    ["agents", a.count || 0],
+    ["gates", (manifest.gates || []).length],
+    ["jdbc templates", db.templates || 0],
+    ["named queries", db.queries || 0],
+    ["rag java files", rag.java_files || 0],
+    ["page objects", rag.page_objects || 0],
+    ["voice", voiceState],
+    ["ide", ide.found ? "ready" : "not found"],
+    ["budget", "$" + (budget.budget_usd || 0).toFixed(2)],
+    ["spent", "$" + (budget.spent_usd || 0).toFixed(4)],
+  ];
+  statsEl.innerHTML = stats.map(([k, val]) =>
+    `<div class="row"><span class="k">${k}</span><span class="v">${esc(String(val))}</span></div>`
+  ).join("");
+
+  // Typewriter the narrative.
+  for (const line of lines) {
+    await typeLine(lineEl, line);
+    await sleep(420);
+  }
+  lineEl.innerHTML = lineEl.innerHTML.replace(/<span class="caret"><\/span>$/, "");
+}
+
+async function typeLine(el, text) {
+  el.innerHTML = "";
+  for (let i = 0; i < text.length; i++) {
+    el.innerHTML = esc(text.slice(0, i + 1)) + '<span class="caret"></span>';
+    await sleep(text.charAt(i) === " " ? 12 : 22);
+  }
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ────────────────────────────────────────────────────────────────────
+// Decision Trace — flight-recorder of agent decisions
+// ────────────────────────────────────────────────────────────────────
+const GLYPH = { success: "✓", failure: "✗", warn: "!", info: "•" };
+
+async function refreshTrace() {
+  try {
+    const r = await fetch("/api/trace?n=40");
+    const data = await r.json();
+    const events = data.events || [];
+    const pane = document.getElementById("trace");
+    if (events.length === 0) {
+      pane.innerHTML = `<div class="empty">No agent decisions yet. Run a test case or say "Hey APEX" to start the trace.</div>`;
+      return;
+    }
+    pane.innerHTML = events.slice().reverse().map(e => {
+      const sev = e.severity || "info";
+      const glyph = GLYPH[sev] || "•";
+      const conf = e.confidence ? `${e.confidence}%` : "";
+      return `<div class="trace-row ${esc(sev)}">
+        <span class="glyph">${glyph}</span>
+        <span class="agent">${esc(e.agent || "?")}</span>
+        <span class="body">
+          <span class="action">${esc(e.action || "")}</span>
+          ${e.why ? `<span class="why">${esc(e.why)}</span>` : ""}
+        </span>
+        <span class="conf">${esc(conf)}</span>
+      </div>`;
+    }).join("");
+    // Newest is at top after the reverse; no scrollToBottom needed.
+  } catch (e) { /* ignore */ }
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Live Browser stream — polls /api/stream/screenshot
+// ────────────────────────────────────────────────────────────────────
+let _lastFrameKey = "";
+async function refreshLiveStream() {
+  try {
+    const r = await fetch("/api/stream/screenshot?max_age_s=45", {cache: "no-store"});
+    const frame = document.querySelector(".live-frame");
+    const img = document.getElementById("live-img");
+    const meta = document.getElementById("live-meta");
+    if (r.status === 204) {
+      frame.classList.remove("live");
+      img.classList.remove("live");
+      meta.textContent = "idle";
+      return;
+    }
+    const age = r.headers.get("X-APEX-Screenshot-Age") || "?";
+    const name = r.headers.get("X-APEX-Screenshot-Name") || "";
+    const key = name + ":" + age;
+    if (key === _lastFrameKey) {
+      // Same frame as last poll — don't reload the image.
+      return;
+    }
+    _lastFrameKey = key;
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    // Revoke the previous blob URL after a tick to avoid memory creep.
+    const prev = img.src;
+    img.onload = () => {
+      img.classList.add("live");
+      frame.classList.add("live");
+      if (prev && prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+    };
+    img.src = url;
+    meta.textContent = `LIVE · ${age}s · ${name.slice(0, 24)}`;
+  } catch (e) { /* ignore */ }
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Test Case Steps panel — shows the LOADED TC + step-by-step status
+// ────────────────────────────────────────────────────────────────────
+async function refreshTestCase() {
+  try {
+    const r = await fetch("/api/test-case/current");
+    const data = await r.json();
+    const tc = data.test_case;
+    const pane = document.getElementById("tc-panel");
+    if (!tc) {
+      pane.innerHTML = `<div class="empty">No test case loaded. Submit a TC id to fetch its steps.</div>`;
+      return;
+    }
+    const source = (tc.source || "unknown").toLowerCase();
+    const sourceLabel = source === "tfs" ? "TFS LIVE" :
+                        source === "fixture" ? "FIXTURE" :
+                        source === "synthesis" ? "SYNTHESISED" : source.toUpperCase();
+    const results = tc.step_results || {};
+    const stepsHtml = (tc.steps || []).map(s => {
+      const r = results[String(s.step_number)];
+      let cls = "";
+      let meta = "";
+      if (r) {
+        cls = r.passed ? "pass" : "fail";
+        meta = `${r.passed ? "PASS" : "FAIL"} · ${r.action || ""} · ${r.duration_ms || 0}ms`;
+      }
+      return `<div class="tc-step ${cls}">
+        <span class="num">${esc(String(s.step_number))}</span>
+        <span class="marker"></span>
+        <div>
+          <div class="action">${esc(s.action || "")}</div>
+          ${s.expected_result ? `<div class="expected">expected: ${esc(s.expected_result)}</div>` : ""}
+          ${meta ? `<div class="step-meta">${esc(meta)}</div>` : ""}
+        </div>
+      </div>`;
+    }).join("");
+    const intent = tc.scenario_intent || {};
+    const intentBlock = (intent.headline || intent.success_criterion) ? `
+      <div class="tc-intent">
+        <div class="tc-intent-label">▌ SCENARIO INTENT</div>
+        ${intent.headline ? `<div class="tc-intent-headline">${esc(intent.headline)}</div>` : ""}
+        ${intent.success_criterion ? `<div class="tc-intent-line"><span class="k">success:</span> ${esc(intent.success_criterion)}</div>` : ""}
+        ${intent.linchpin_step ? `<div class="tc-intent-line"><span class="k">linchpin:</span> step ${esc(String(intent.linchpin_step))}</div>` : ""}
+        ${(intent.must_verify || []).length ? `<ul class="tc-must-verify">${intent.must_verify.map(v => `<li>${esc(v)}</li>`).join("")}</ul>` : ""}
+      </div>
+    ` : "";
+    pane.innerHTML = `
+      <div class="tc-header">
+        <span class="tc-source ${esc(source)}">${esc(sourceLabel)}</span>
+        <span class="tc-id">#${esc(tc.id || "")}</span>
+        <span class="tc-title">${esc(tc.title || "")}</span>
+      </div>
+      <div class="tc-meta-row">
+        <span>module: ${esc(tc.module || "(none)")}</span>
+        <span>priority: P${esc(String(tc.priority || "?"))}</span>
+        <span>steps: ${(tc.steps || []).length}</span>
+      </div>
+      ${intentBlock}
+      ${stepsHtml || '<div class="empty">No steps in this test case.</div>'}
+    `;
+  } catch (e) { /* ignore */ }
+}
+
+setInterval(refreshConversation, 1800);
+setInterval(refreshCrew, 6000);
+setInterval(refreshTrace, 1800);
+setInterval(refreshLiveStream, 1500);
+setInterval(refreshTestCase, 1500);
+
+// ────────────────────────────────────────────────────────────────────
+// Live Script panel — shows generated Java as it materialises + refactors
+// ────────────────────────────────────────────────────────────────────
+let _lastScriptHash = "";
+async function refreshScript() {
+  try {
+    const r = await fetch("/api/script/current");
+    const data = await r.json();
+    const s = data.script;
+    const pane = document.getElementById("script-panel");
+    if (!s) {
+      pane.innerHTML = `<div class="empty">No script yet. The Java will appear here once code-gen completes (~30-60s into a run).</div>`;
+      _lastScriptHash = "";
+      return;
+    }
+    const key = (s.class_name || "") + ":" + s.stage + ":" + (s.size_bytes || 0) + ":" + (s.ts || 0);
+    if (key === _lastScriptHash) return;
+    _lastScriptHash = key;
+    const review = s.review_summary || {};
+    const stage = (s.stage || "draft").toLowerCase();
+    pane.innerHTML = `
+      <div class="script-header">
+        <span class="script-stage ${esc(stage)}">${esc(stage)}</span>
+        <span class="script-class">${esc(s.class_name || "")}</span>
+        <span class="script-conf">${esc(String(s.confidence || 0))}%</span>
+      </div>
+      <pre class="script-code">${esc(s.java_source || "")}</pre>
+      <div class="script-meta">
+        <span>${esc(String(s.size_bytes || 0))} bytes</span>
+        ${review.blocker_count !== undefined ? `<span>${esc(String(review.blocker_count))} blocker · ${esc(String(review.major_count || 0))} major</span>` : ""}
+        ${review.refactored ? `<span style="color: var(--accent);">refactored</span>` : ""}
+        <span style="margin-left: auto;">${esc(s.file_name || "")}</span>
+      </div>
+    `;
+  } catch (e) { /* ignore */ }
+}
+setInterval(refreshScript, 1500);
+refreshScript();
+refreshStatus(); refreshCost(); refreshVoice(); refreshArtifacts(); refreshConversation(); refreshCrew(); refreshTrace(); refreshLiveStream(); refreshTestCase();
+bootBeacon();
+</script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  NEXTEST AI — Full Stack Docker Compose
+#
+#  Usage:
+#    docker-compose up --build          # Production mode
+#    docker-compose up --build backend  # Single service
+#    docker-compose logs -f backend     # Stream logs
+#    docker-compose down -v             # Stop + remove volumes
+# ─────────────────────────────────────────────────────────────────────────────
+
+x-common-env: &common-env
+  NODE_ENV: production
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  AI_ENGINE_SECRET: ${AI_ENGINE_SECRET:-nextest-secret}
+
+services:
+
+  # ── PostgreSQL ───────────────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: nextest_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nextest_db
+      POSTGRES_USER: nextest
+      POSTGRES_PASSWORD: nextest_pass
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U nextest -d nextest_db" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ── Redis ────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: nextest_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  # ── AI Engine (Python FastAPI) ────────────────────────────
+  ai-engine:
+    build:
+      context: ./ai-engine
+      dockerfile: Dockerfile
+      target: production
+    container_name: nextest_ai_engine
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      REDIS_URL: redis://redis:6379
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_ENGINE_SECRET: ${AI_ENGINE_SECRET:-nextest-secret}
+      # HuggingFace model config (recommended: HF_MODE=api + HF_TOKEN in .env)
+      HF_MODE: ${HF_MODE:-api}
+      HF_TOKEN: ${HF_TOKEN:-}
+      HF_MODEL: ${HF_MODEL:-Qwen/Qwen2.5-Coder-7B-Instruct}
+      HF_API_MODEL: ${HF_API_MODEL:-Qwen/Qwen2.5-Coder-32B-Instruct}
+      HF_MAX_TOKENS: ${HF_MAX_TOKENS:-2048}
+      HF_TEMPERATURE: ${HF_TEMPERATURE:-0.2}
+    volumes:
+      - uploads_data:/app/uploads
+    ports:
+      - "8000:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8000/health" ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ── Backend (Node.js API) ────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: production
+    container_name: nextest_backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      <<: *common-env
+      PORT: 3001
+      DATABASE_URL: postgresql://nextest:nextest_pass@postgres:5432/nextest_db
+      REDIS_URL: redis://redis:6379
+      AI_ENGINE_URL: http://ai-engine:8000
+      AI_ENGINE_SECRET: ${AI_ENGINE_SECRET:-nextest-secret}
+      FRONTEND_URL: http://localhost:5173
+      JWT_SECRET: ${JWT_SECRET:-nextest-dev-jwt-secret-change-in-production}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # LLM provider (configure in .env; values here are safe defaults)
+      LLM_PROVIDER: ${LLM_PROVIDER:-huggingface}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      HF_TOKEN: ${HF_TOKEN:-}
+      HF_MODEL: ${HF_MODEL:-microsoft/Phi-4-mini-instruct}
+    volumes:
+      - uploads_data:/app/uploads
+      - backend_logs:/app/logs
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ai-engine:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:3001/api/health" ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ── Frontend (React + Nginx) ─────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: production
+    container_name: nextest_frontend
+    restart: unless-stopped
+    ports:
+      - "5174:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "wget", "-qO-", "http://127.0.0.1/" ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  uploads_data:
+    driver: local
+  backend_logs:
+    driver: local
+
+networks:
+  default:
+    name: nextest_network
+    driver: bridge

@@ -1,0 +1,108 @@
+# Dependencies
+node_modules/
+.npm/
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+
+# Runtime
+*.pid
+*.seed
+*.pid.lock
+
+# Database
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+venv/
+.venv/
+.pytest_cache/
+*.egg-info/
+
+# Testing artifacts
+test-results/
+playwright-report/
+screenshots/
+videos/
+coverage/
+
+# Docker
+.docker/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Uploads
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Temp
+/tmp/nextest-*
+
+# Build logs
+*.log
+build*.log
+build_tail*.log
+build_utf8.log
+build*_utf8.log
+ai_engine_logs.txt
+backend-logs.txt
+walkthrough.md.resolved
+ps_output.txt
+wget-log
+wget-log.*
+
+# Binary / large files
+ngrok
+*.deb
+get-docker.sh
+
+# Secrets
+.env.docker
+
+# Misc
+{frontend/
+
+# IDE
+.idea/
+.vscode/settings.json
+*.swp
+*.swo
+
+# Playwright
+/browsers/
+
+# --- added for repo push ---
+automation/
+{frontend/
+__pycache__/
+*.pyc
+**/output/
+**/finetuning/data/
+*.safetensors
+*.pt
+*.pth
+*.bin
+.env
+.env.*
+!.env.example

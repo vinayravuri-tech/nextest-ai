@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="280" viewBox="0 0 1200 280" role="img" aria-label="NEXTEST AI">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f172a"/><stop offset="0.55" stop-color="#1e1b4b"/><stop offset="1" stop-color="#312e81"/>
+    </linearGradient>
+    <linearGradient id="ac" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="280" rx="18" fill="url(#bg)"/>
+  <g opacity="0.12" stroke="#a5b4fc" stroke-width="1">
+    <path d="M0 70H1200M0 140H1200M0 210H1200M150 0V280M450 0V280M750 0V280M1050 0V280"/>
+  </g>
+  <g transform="translate(80,70)" fill="none" stroke="url(#ac)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 10 L10 130 M10 10 L100 130 M100 10 L100 130"/>
+    <circle cx="150" cy="70" r="10" fill="url(#ac)" stroke="none"/>
+  </g>
+  <text x="270" y="130" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="68" font-weight="800" fill="#ffffff" letter-spacing="2">NEXTEST <tspan fill="url(#ac)">AI</tspan></text>
+  <text x="272" y="176" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="26" fill="#c7d2fe">Autonomous end-to-end testing, driven by your codebase</text>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#0f172a">
+    <rect x="272" y="204" width="132" height="34" rx="17" fill="#22d3ee"/><text x="338" y="227" text-anchor="middle">Generate</text>
+    <rect x="418" y="204" width="110" height="34" rx="17" fill="#a78bfa"/><text x="473" y="227" text-anchor="middle">Execute</text>
+    <rect x="542" y="204" width="104" height="34" rx="17" fill="#34d399"/><text x="594" y="227" text-anchor="middle">Heal</text>
+    <rect x="660" y="204" width="116" height="34" rx="17" fill="#fbbf24"/><text x="718" y="227" text-anchor="middle">Report</text>
+  </g>
+</svg>

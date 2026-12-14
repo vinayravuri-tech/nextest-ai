@@ -1,0 +1,37 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  Development overrides — hot reload for all services
+#
+#  Usage:
+#    docker-compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+#  Or alias:
+#    docker-compose --profile dev up --build
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  backend:
+    build:
+      target: production   # reuse same image, nodemon via volume
+    environment:
+      NODE_ENV: development
+    volumes:
+      - ./backend/src:/app/src   # hot reload source
+      - uploads_data:/app/uploads
+    command: ["node", "node_modules/.bin/nodemon", "--watch", "src", "src/index.js"]
+
+  ai-engine:
+    volumes:
+      - ./ai-engine:/app         # hot reload python
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+
+  frontend:
+    build:
+      target: development
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend/src:/app/src  # hot reload React
+      - ./frontend/public:/app/public
+    environment:
+      VITE_API_URL: ""           # empty = same origin via vite proxy
+      VITE_WS_URL: ""
