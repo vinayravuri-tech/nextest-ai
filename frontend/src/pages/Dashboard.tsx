@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { useProjectStore } from '../store/projectStore'
+import { useProjectStore, type Project } from '../store/projectStore'
 import { projectsApi } from '../utils/api'
 import { useEffect } from 'react'
 import {
@@ -32,9 +32,9 @@ const FEATURE_CARDS = [
 ]
 
 /** Normalize API project (snake_case) so UI has camelCase fields */
-function normalizeProject(p: Record<string, unknown>) {
+function normalizeProject(p: Record<string, unknown>): Project {
   return {
-    ...p,
+    ...(p as unknown as Project),
     targetUrl: (p.target_url as string) ?? (p.targetUrl as string),
     updatedAt: (p.updated_at as string) ?? (p.updatedAt as string),
     createdAt: (p.created_at as string) ?? (p.createdAt as string),

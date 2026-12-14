@@ -86,6 +86,4 @@ export function usePipelineSocket(projectId: string | null) {
     const cleanup = connect()
     return () => { cleanup?.(); socketRef.current?.disconnect() }
   }, [connect])
-
-  return socketRef.current
 }

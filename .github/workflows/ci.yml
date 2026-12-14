@@ -108,7 +108,7 @@ jobs:
     name: Docker — Build & Push
     needs: [frontend, backend, ai-engine]
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && vars.ENABLE_DEPLOY == 'true'  # set repo variable ENABLE_DEPLOY=true and the Docker/SSH secrets to enable
     steps:
       - uses: actions/checkout@v4
       - uses: docker/login-action@v3
@@ -125,7 +125,7 @@ jobs:
     name: Deploy to Production
     needs: [docker]
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && vars.ENABLE_DEPLOY == 'true'  # set repo variable ENABLE_DEPLOY=true and the Docker/SSH secrets to enable
     environment: production
     steps:
       - uses: actions/checkout@v4

@@ -195,14 +195,19 @@ class APIHFClient:
 def _extract_json(text: str) -> str:
     """Strip markdown fences and extract clean JSON from model output."""
     cleaned = re.sub(r"```(?:json)?\s*", "", text).strip().rstrip("```").strip()
-    for pattern in [r"(\[[\s\S]*\])", r"(\{[\s\S]*\})"]:
+    # Prefer whichever JSON value starts first, so {"a": [1, 2]} is returned
+    # whole instead of just its inner array.
+    candidates = []
+    for pattern in (r"(\[[\s\S]*\])", r"(\{[\s\S]*\})"):
         m = re.search(pattern, cleaned)
         if m:
-            try:
-                json.loads(m.group(1))
-                return m.group(1)
-            except json.JSONDecodeError:
-                pass
+            candidates.append(m)
+    for m in sorted(candidates, key=lambda c: c.start(1)):
+        try:
+            json.loads(m.group(1))
+            return m.group(1)
+        except json.JSONDecodeError:
+            pass
     return cleaned
 
 

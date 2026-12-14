@@ -341,7 +341,7 @@ function genJavaSelenium({ baseUrl }) {
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
-        <version>${surefire.version}</version>
+        <version>\${surefire.version}</version>
         <configuration>
           <suiteXmlFiles>
             <suiteXmlFile>src/test/resources/testng.xml</suiteXmlFile>
@@ -522,7 +522,7 @@ function genJavaPlaywright({ baseUrl }) {
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
-      <version>${junit.version}</version>
+      <version>\${junit.version}</version>
       <scope>test</scope>
     </dependency>
   </dependencies>
@@ -531,7 +531,7 @@ function genJavaPlaywright({ baseUrl }) {
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
-        <version>${surefire.version}</version>
+        <version>\${surefire.version}</version>
         <configuration>
           <systemPropertyVariables>
             <baseUrl>${baseUrl}</baseUrl>
