@@ -1,0 +1,18 @@
+# Adds local Qwen inference and fine-tuning (HF_MODE=local, finetuning/).
+# Large install: PyTorch and quantisation libraries. A GPU is recommended.
+-r requirements.txt
+
+transformers>=4.44.0
+huggingface_hub>=0.24.0
+accelerate>=0.33.0
+tokenizers>=0.19.0
+sentencepiece>=0.2.0
+protobuf>=4.25.3
+
+bitsandbytes>=0.43.1      # 4-bit / 8-bit quantization
+optimum>=1.21.0
+
+datasets>=2.20.0
+peft>=0.11.1              # LoRA / QLoRA
+trl>=0.9.4                # SFT Trainer
+torch>=2.3.1

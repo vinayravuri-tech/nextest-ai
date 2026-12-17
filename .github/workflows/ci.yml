@@ -96,7 +96,7 @@ jobs:
           cache: 'pip'
       - name: Install dependencies
         working-directory: ai-engine
-        run: pip install -r requirements.txt
+        run: pip install -r requirements-dev.txt
       - name: Run tests
         working-directory: ai-engine
         run: pytest tests/ -v --tb=short

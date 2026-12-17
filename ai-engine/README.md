@@ -38,6 +38,6 @@ To use Claude or OpenAI for NEXTEST, leave `AI_ENGINE_URL` empty in the backend 
 ## Run
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt   # add requirements-local.txt for offline Qwen
 python main.py        # http://localhost:8000
 ```

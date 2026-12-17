@@ -104,9 +104,13 @@ services:
       REDIS_URL: redis://redis:6379
       AI_ENGINE_URL: http://ai-engine:8000
       AI_ENGINE_SECRET: ${AI_ENGINE_SECRET:-nextest-secret}
-      FRONTEND_URL: http://localhost:5173
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5174}
       JWT_SECRET: ${JWT_SECRET:-nextest-dev-jwt-secret-change-in-production}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-}
+      ANTHROPIC_AUTH_TOKEN: ${ANTHROPIC_AUTH_TOKEN:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+      LLM_FALLBACKS: ${LLM_FALLBACKS:-}
       # LLM provider (configure in .env; values here are safe defaults)
       LLM_PROVIDER: ${LLM_PROVIDER:-huggingface}
       LLM_API_KEY: ${LLM_API_KEY:-}

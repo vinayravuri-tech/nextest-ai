@@ -127,13 +127,48 @@ async function pingLLM({ timeoutMs = 8000 } = {}) {
 }
 
 // ── Universal LLM caller ──────────────────────────────────────────────────────
-async function callLLM(systemPrompt, messages, maxTokens = 3000) {
-  switch (LLM_PROVIDER) {
+// Providers tried after the primary one fails, e.g. LLM_FALLBACKS=anthropic,openai
+const LLM_FALLBACKS = (process.env.LLM_FALLBACKS || '')
+  .split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
+
+function _anthropicKey() { return (process.env.ANTHROPIC_API_KEY || '').trim() || (LLM_PROVIDER === 'anthropic' ? (LLM_API_KEY || '').trim() : '') }
+function _anthropicToken() { return (process.env.ANTHROPIC_AUTH_TOKEN || '').trim() }
+
+/** True when a provider has what it needs, so we skip unconfigured fallbacks silently. */
+function _providerReady(provider) {
+  switch (provider) {
+    case 'anthropic': return Boolean(_anthropicKey() || _anthropicToken())
+    case 'openai': return Boolean((LLM_API_KEY || '').trim())
+    case 'ollama': return true
+    default: return Boolean((process.env.HF_TOKEN || HF_TOKEN || '').trim())
+  }
+}
+
+function _callProvider(provider, systemPrompt, messages, maxTokens) {
+  switch (provider) {
     case 'openai': return _callOpenAI(systemPrompt, messages, maxTokens)
     case 'anthropic': return _callAnthropic(systemPrompt, messages, maxTokens)
     case 'ollama': return _callOllama(systemPrompt, messages, maxTokens)
     default: return _callHuggingFace(systemPrompt, messages, maxTokens)
   }
+}
+
+// Primary provider first, then each configured fallback. Throws the first error if all fail.
+async function callLLM(systemPrompt, messages, maxTokens = 3000) {
+  const chain = [LLM_PROVIDER, ...LLM_FALLBACKS.filter(p => p !== LLM_PROVIDER)]
+  let firstError
+  for (let i = 0; i < chain.length; i++) {
+    const provider = chain[i]
+    if (i > 0 && !_providerReady(provider)) continue
+    try {
+      return await _callProvider(provider, systemPrompt, messages, maxTokens)
+    } catch (e) {
+      firstError = firstError || e
+      const next = chain.slice(i + 1).find(_providerReady)
+      logger.warn(`LLM provider "${provider}" failed: ${e?.message || e}${next ? ` — falling back to "${next}"` : ''}`)
+    }
+  }
+  throw firstError || new Error('No LLM provider available')
 }
 
 async function _callOpenAI(system, messages, maxTokens) {
@@ -151,19 +186,19 @@ async function _callOpenAI(system, messages, maxTokens) {
 }
 
 async function _callAnthropic(system, messages, maxTokens) {
-  const resp = await axios.post('https://api.anthropic.com/v1/messages', {
-    model: LLM_MODEL || 'claude-haiku-4-5-20251001',
-    max_tokens: maxTokens,
-    system,
-    messages,
-  }, {
-    headers: {
-      'x-api-key': LLM_API_KEY,
-      'anthropic-version': '2023-06-01',
-      'content-type': 'application/json',
-    },
-    timeout: 120_000,
-  })
+  // Works with api.anthropic.com or any Anthropic-compatible enterprise gateway.
+  const base = (process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com').replace(/\/$/, '')
+  const token = _anthropicToken()
+  const headers = {
+    'anthropic-version': '2023-06-01',
+    'content-type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : { 'x-api-key': _anthropicKey() }),
+  }
+  const model = process.env.ANTHROPIC_MODEL
+    || (LLM_PROVIDER === 'anthropic' && LLM_MODEL) || 'claude-haiku-4-5-20251001'
+  const resp = await axios.post(`${base}/v1/messages`, {
+    model, max_tokens: maxTokens, system, messages,
+  }, { headers, timeout: 120_000 })
   return resp.data?.content?.[0]?.text || ''
 }
 

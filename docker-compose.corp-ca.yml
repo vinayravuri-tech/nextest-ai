@@ -1,0 +1,19 @@
+# Corporate-network override: trust your company's TLS-inspection root CA.
+#
+# Use this only if outbound HTTPS fails with "self-signed certificate in certificate chain".
+#   1. Put your root CA (PEM) at certs/corp-ca.pem
+#   2. Put certifi's bundle + that CA at certs/ca-bundle.pem   (see docs/CORPORATE-NETWORKS.md)
+#   3. docker compose -f docker-compose.yml -f docker-compose.corp-ca.yml up -d
+# TLS verification stays ON; this only adds your CA to what the services trust.
+services:
+  backend:
+    volumes:
+      - ./certs:/certs:ro
+    environment:
+      NODE_EXTRA_CA_CERTS: /certs/corp-ca.pem
+  ai-engine:
+    volumes:
+      - ./certs:/certs:ro
+    environment:
+      SSL_CERT_FILE: /certs/ca-bundle.pem
+      REQUESTS_CA_BUNDLE: /certs/ca-bundle.pem

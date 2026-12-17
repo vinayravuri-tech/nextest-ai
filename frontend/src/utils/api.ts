@@ -147,3 +147,133 @@ export const aiApi = {
   status: (opts?: { ping?: boolean }) =>
     apiClient.get(`/ai/status${opts?.ping ? '?ping=true' : ''}`),
 }
+
+// ── Integrations & case import ────────────────────────────────────────────────
+export interface ProviderField {
+  key: string
+  label: string
+  type: 'text' | 'url' | 'password'
+  required: boolean
+  placeholder?: string
+  help?: string
+}
+
+export interface IntegrationProvider {
+  id: string
+  kind: 'test-management' | 'repo'
+  label: string
+  description: string
+  fields: ProviderField[]
+  secretLabel: string
+}
+
+export interface Integration {
+  id: string
+  kind: 'test-management' | 'repo'
+  provider: string
+  name: string
+  config: Record<string, string>
+  hasSecret: boolean
+  createdAt: string
+}
+
+export interface CaseStep {
+  n: number
+  action: string
+  expected: string
+}
+
+export interface ImportedCase {
+  id: string
+  title: string
+  priority?: number
+  module?: string
+  description?: string
+  url?: string
+  steps: CaseStep[]
+}
+
+export interface RepoConventions {
+  framework: string
+  language: string
+  branch: string
+  testDir: string
+  pageDir: string | null
+  baseClass: string | null
+  packagePrefix: string | null
+  fileNaming: string
+  samples: { path: string; role: string; bytes: number }[]
+  summary: string
+}
+
+export interface GeneratedFile {
+  caseId: string
+  path: string
+  content: string
+  language: string
+  status: 'ok' | 'error'
+  warnings: string[]
+  error?: string
+}
+
+export interface PullRequestInfo {
+  id: number | string
+  url: string
+  branch: string
+  baseBranch: string
+  draft: boolean
+}
+
+export const integrationsApi = {
+  providers: () =>
+    apiClient.get<{ success: boolean; providers: IntegrationProvider[] }>('/integrations/providers'),
+  list: () =>
+    apiClient.get<{ success: boolean; integrations: Integration[] }>('/integrations'),
+  create: (data: {
+    kind: 'test-management' | 'repo'
+    provider: string
+    name: string
+    config: Record<string, string>
+    secret?: string
+  }) => apiClient.post<{ success: boolean; integration: Integration }>('/integrations', data),
+  test: (id: string) =>
+    apiClient.post<{ success: boolean; ok: boolean; message: string }>(`/integrations/${id}/test`),
+  remove: (id: string) =>
+    apiClient.delete<{ success: boolean }>(`/integrations/${id}`),
+}
+
+export const caseImportApi = {
+  fetchCases: (payload: {
+    connectionId?: string
+    provider?: 'manual'
+    ids?: string[]
+    manualCases?: ImportedCase[]
+  }) =>
+    apiClient.post<{
+      success: boolean
+      cases: ImportedCase[]
+      errors: { id: string; error: string }[]
+    }>('/case-import/fetch', payload),
+  conventions: (payload: { repoConnectionId: string; branch?: string }) =>
+    apiClient.post<{ success: boolean; conventions: RepoConventions }>('/case-import/conventions', payload),
+  generate: (payload: {
+    repoConnectionId: string
+    branch?: string
+    cases: ImportedCase[]
+    conventions?: RepoConventions
+  }) =>
+    apiClient.post<{ success: boolean; conventions: RepoConventions; files: GeneratedFile[] }>(
+      '/case-import/generate',
+      payload,
+    ),
+  pullRequest: (payload: {
+    repoConnectionId: string
+    baseBranch?: string
+    branchName?: string
+    title: string
+    description?: string
+    draft?: boolean
+    files: { path: string; content: string }[]
+    confirm: true
+  }) => apiClient.post<{ success: boolean; pullRequest: PullRequestInfo }>('/case-import/pull-request', payload),
+}

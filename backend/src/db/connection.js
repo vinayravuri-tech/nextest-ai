@@ -170,6 +170,19 @@ async function runMigrations(client) {
       created_at       TIMESTAMPTZ DEFAULT NOW()
     );
 
+    -- Saved connections to test-management tools and Git hosts (secrets encrypted)
+    CREATE TABLE IF NOT EXISTS integrations (
+      id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id    TEXT NOT NULL,
+      kind       VARCHAR(30) NOT NULL,
+      provider   VARCHAR(60) NOT NULL,
+      name       VARCHAR(120) NOT NULL,
+      config     JSONB DEFAULT '{}',
+      secret_enc TEXT,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_integrations_user ON integrations(user_id);
+
     CREATE INDEX IF NOT EXISTS idx_agent_tasks_project ON agent_tasks(project_id);
     CREATE INDEX IF NOT EXISTS idx_agent_chains_task   ON agent_chains(task_id);
     CREATE INDEX IF NOT EXISTS idx_memories_project    ON agent_memories(project_id);

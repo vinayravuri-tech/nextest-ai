@@ -43,6 +43,8 @@ const healRoutes = require('./routes/heal')
 const enhancedAIRoutes = require('./routes/enhancedAI')  // ← NEW: Visual regression, requirement analysis
 const exploreRoutes = require('./routes/explore')
 const aiRoutes = require('./routes/ai')
+const integrationRoutes = require('./routes/integrations')
+const caseImportRoutes = require('./routes/caseImport')
 
 const app = express()
 const server = http.createServer(app)
@@ -72,6 +74,8 @@ app.use('/api/codebase', codebaseRoutes)
 app.use('/api/suites', suitesRoutes)
 app.use('/api/reports', reportsRoutes)
 app.use('/api/heal', healRoutes)
+app.use('/api/integrations', integrationRoutes)
+app.use('/api/case-import', caseImportRoutes)
 app.use('/api', enhancedAIRoutes)              // ← NEW: Enhanced AI features
 app.use('/api', exploreRoutes)
 app.use('/api', aiRoutes)

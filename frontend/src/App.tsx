@@ -12,6 +12,7 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import Heal from './pages/Heal'
 import Explore from './pages/Explore'
+import ImportCases from './pages/ImportCases'
 import VisualRegression from './pages/VisualRegression'
 import RequirementsAnalysis from './pages/RequirementsAnalysis'
 
@@ -44,6 +45,7 @@ export default function App() {
         <Route path="projects/:id/requirements" element={<RequirementsAnalysis />} />
         <Route path="projects/:id/suites/:suiteId" element={<TestSuite />} />
         <Route path="explore" element={<Explore />} />
+        <Route path="import" element={<ImportCases />} />
         <Route path="reports" element={<Reports />} />
         <Route path="settings" element={<Settings />} />
       </Route>

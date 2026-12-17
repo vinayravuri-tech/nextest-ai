@@ -3,13 +3,14 @@ import { useAuthStore } from '../store/authStore'
 import { useProjectStore } from '../store/projectStore'
 import {
   LayoutDashboard, FileText, Settings, LogOut, Plus,
-  ChevronRight, Activity, Zap, Bot, Cpu, Sparkles, Radio, Search
+  ChevronRight, Activity, Zap, Bot, Cpu, Sparkles, Radio, Search, GitPullRequest
 } from 'lucide-react'
 import clsx from 'clsx'
 
 const NAV = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard', badge: null },
   { to: '/explore', icon: Search, label: 'Explore', badge: null },
+  { to: '/import', icon: GitPullRequest, label: 'Import cases', badge: null },
   { to: '/reports', icon: FileText, label: 'Reports', badge: null },
   { to: '/settings', icon: Settings, label: 'Settings', badge: null },
 ]

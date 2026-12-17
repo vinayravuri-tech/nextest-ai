@@ -34,6 +34,10 @@ selectors when the UI changes.
 It is built as three small services plus a database and a queue, and it works with a
 hosted model, a local open-weight model, or a model you fine-tuned on your own tests.
 
+## Import cases from your tool, raise a PR
+
+Connect Azure DevOps / TFS, TestRail, or paste cases from any tool; NEXTEST AI learns your repo's conventions, writes the scripts to match, and opens a **draft pull request** (GitHub, GitLab or Azure DevOps Git). Open and extensible: add a provider by dropping in one file. See [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
+
 ## Features
 
 | Capability | What it does |
